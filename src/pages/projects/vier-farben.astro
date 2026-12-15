@@ -1,0 +1,117 @@
+---
+import Layout from '../../layouts/Layout.astro';
+
+const colours = [
+  { name: "Rasch", label: "Red", style: "Pace", hex: "#e23b2e", text: "Wants results and clear decisions. Lead with the point." },
+  { name: "Sunny", label: "Yellow", style: "Spark", hex: "#ffc21a", text: "Wants ideas and recognition. Show some enthusiasm first." },
+  { name: "Moos", label: "Green", style: "Anchor", hex: "#2fa66a", text: "Wants harmony and safety. Will not speak up unless you ask." },
+  { name: "Dr. Winkel", label: "Blue", style: "Precision", hex: "#2f6fe0", text: "Wants facts and time to check them. Do not rush." },
+];
+
+const loop = [
+  { title: "Open the report", text: "It is your first day. Four colleagues sit at a table, and a personnel file with your name on it is waiting.", image: "/images/vier-farben/table.jpg" },
+  { title: "Survive eight absurd office situations", text: "The printer is on fire but keeps printing. The boss's cat now runs the department. What do you do?", image: "/images/vier-farben/situation.jpg" },
+  { title: "Find out your colour and talk to the others", text: "Each colleague holds one clue for the best paper plane. They only share it if you speak to them in a way that suits them, and your own reflex is often the wrong one.", image: "/images/vier-farben/meeting.jpg" },
+  { title: "Fold, throw, reflect", text: "Your plane flies as far as your conversations carried you. A debrief then shows whom you reached and whom you overlooked.", image: "/images/vier-farben/flight.jpg" },
+];
+---
+
+<Layout title="Vier Farben am Tisch — Jinzi Niu">
+  <div class="max-w-5xl mx-auto px-6 pt-32 pb-24">
+
+    <!-- Back -->
+    <a href="/" class="text-sm text-neutral-500 hover:text-white transition-colors mb-12 inline-block">
+      ← Back to Game Projects
+    </a>
+
+    <!-- Header -->
+    <div class="mb-16">
+      <p class="text-neutral-500 text-sm tracking-widest uppercase mb-4">Serious Game · German (Prototype Phase)</p>
+      <h1 class="text-5xl md:text-6xl font-light text-white mb-3" lang="de">Vier Farben am Tisch</h1>
+      <p class="text-neutral-400 text-lg mb-6">Four Colours at the Table</p>
+      <div class="flex gap-2 flex-wrap mb-8">
+        <span class="px-3 py-1 bg-neutral-800 text-neutral-400 text-xs rounded-full">Serious Game</span>
+        <span class="px-3 py-1 bg-neutral-800 text-neutral-400 text-xs rounded-full">Browser Game</span>
+        <span class="px-3 py-1 bg-neutral-800 text-neutral-400 text-xs rounded-full">Communication</span>
+        <span class="px-3 py-1 bg-neutral-800 text-neutral-400 text-xs rounded-full">HR</span>
+      </div>
+      <a
+        href="/vier-farben/"
+        target="_blank"
+        rel="noopener"
+        class="inline-flex items-center gap-2 px-5 py-2 bg-white text-neutral-950 text-sm font-medium rounded-full hover:bg-neutral-200 transition-colors"
+      >
+        Play the Prototype in German ↗
+      </a>
+    </div>
+
+    <!-- Cover -->
+    <div class="mb-16 rounded-2xl overflow-hidden w-full">
+      <img src="/images/vier-farben/cover.jpg" alt="A red square, a yellow star, a green circle and a blue triangle sitting at a meeting table" class="w-full object-cover" />
+    </div>
+
+    <!-- Divider -->
+    <div class="border-t border-neutral-800 mb-16"></div>
+
+    <!-- About -->
+    <div class="max-w-2xl">
+      <h2 class="text-xs uppercase tracking-widest text-neutral-500 mb-6">About the Project</h2>
+      <div class="text-neutral-300 leading-relaxed space-y-4">
+        <p>
+          A serious game about how differently people communicate at work. Instead of filling in a
+          questionnaire, players react to absurd office situations, find out which of four colours
+          they lean towards, and then have to work with all the others.
+        </p>
+        <p>
+          The task sounds harmless: build the paper plane that flies the furthest before the end of
+          the working day. It only works if you stop talking to everyone the way you would like to
+          be talked to.
+        </p>
+      </div>
+    </div>
+
+    <!-- Characters -->
+    <div class="mt-24">
+      <div class="border-t border-neutral-800 pt-12 mb-10">
+        <h2 class="text-xs uppercase tracking-widest text-neutral-500">The Colleagues</h2>
+      </div>
+      <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-4">
+        {colours.map(c => (
+          <div class="border border-neutral-800 rounded-2xl p-5">
+            <div class="w-8 h-8 rounded-full mb-4" style={`background:${c.hex}`}></div>
+            <h3 class="text-white font-medium">{c.name}</h3>
+            <p class="text-neutral-500 text-sm mb-3">{c.label} · {c.style}</p>
+            <p class="text-neutral-400 text-sm leading-relaxed">{c.text}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <!-- How it plays -->
+    <div class="mt-24">
+      <div class="border-t border-neutral-800 pt-12 mb-10">
+        <h2 class="text-xs uppercase tracking-widest text-neutral-500">How It Plays</h2>
+      </div>
+      <div class="grid md:grid-cols-2 gap-x-8 gap-y-12">
+        {loop.map((step, i) => (
+          <div>
+            <img src={step.image} alt="" loading="lazy" class="w-full aspect-[8/5] object-cover object-top rounded-xl mb-4" />
+            <h3 class="text-white font-medium mb-2">{i + 1}. {step.title}</h3>
+            <p class="text-neutral-400 text-sm leading-relaxed">{step.text}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="mt-24 max-w-2xl">
+      <h2 class="text-xs uppercase tracking-widest text-neutral-500 mb-6">Status</h2>
+      <p class="text-neutral-400 leading-relaxed">
+        Prototype phase, playable in German only. The game is loosely inspired by the DISC model. It
+        is meant to start a conversation, not to assess anyone: the colours are tendencies, not
+        categories.
+      </p>
+    </div>
+
+  </div>
+</Layout>
