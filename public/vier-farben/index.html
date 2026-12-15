@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vier Farben am Tisch</title>
+<meta name="description" content="Ein kurzes Serious Game über vier Farben, vier Arbeitsstile und einen Papierflieger.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#2b2233;--ink:#241c1a;--paper:#fffaf0;--r:#e23b2e;--y:#ffc21a;--g:#2fa66a;--b:#2f6fe0;--accent:#ff5a36}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:#f7efe6;font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--y);outline-offset:3px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;max-width:1100px;margin:0 auto;padding:14px max(16px,3vw) 10px}
+header h1{font-size:clamp(24px,4vw,34px);color:#fff}
+header small{color:#cbbfd4;font-size:14px}
+#stage{position:relative;width:100%;max-width:1100px;margin:0 auto;aspect-ratio:800/480;overflow:hidden;border-radius:clamp(0px,1.4vw,18px)}
+#stage svg{display:block;width:100%;height:100%}
+.npc,#folder{cursor:pointer}
+.bub{position:absolute;transform:translate(-50%,-100%);background:#fff;color:var(--ink);padding:8px 12px;border-radius:14px;font-size:clamp(12px,1.6vw,15px);font-weight:600;max-width:min(30%,230px);box-shadow:0 4px 0 rgba(0,0,0,.18);pointer-events:none;animation:pop .25s ease-out;line-height:1.3;text-align:center}
+.bub::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}
+#panel{max-width:1100px;margin:0 auto;padding:18px max(16px,3vw) 40px}
+.cap{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.cap p{margin:0;font-size:17px;max-width:62ch}
+.cap b{color:#fff}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:999px;padding:12px 22px;min-height:44px;font-weight:800;font-size:16px;box-shadow:0 4px 0 #b3361b}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #b3361b}
+.btn.ghost{background:transparent;color:#f7efe6;box-shadow:inset 0 0 0 2px #6d5d78}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+/* report */
+#ov{position:fixed;inset:0;background:rgba(20,14,24,.72);display:none;align-items:flex-start;justify-content:center;padding:max(12px,3vh) 12px;overflow-y:auto;z-index:5}
+#ov.on{display:flex}
+.sheet{position:relative;width:min(600px,100%);background:var(--paper);color:var(--ink);border-radius:6px;padding:22px clamp(16px,4vw,34px) 26px;box-shadow:0 18px 40px rgba(0,0,0,.4);transform-origin:left center}
+.sheet.turn{animation:turn .45s ease-in forwards}
+.sheet.enter{animation:enter .35s ease-out}
+.sheet .hd{display:flex;justify-content:space-between;gap:10px;font-family:"Special Elite",monospace;font-size:14px;color:#7a6a5c;border-bottom:1px dashed #cdbfae;padding-bottom:8px;margin-bottom:14px}
+.sheet h2{font-size:clamp(24px,4.5vw,32px);margin:6px 0 6px}
+.sheet .lead{margin:0 0 14px;color:#4b3f38}
+.ill{background:#f3e9d9;border-radius:10px;overflow:hidden;margin-bottom:14px}
+.ill svg{display:block;width:100%;height:auto}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;background:#fff;border:2px solid #e3d6c4;border-radius:12px;padding:12px 14px;min-height:44px;color:var(--ink);font-size:16px;line-height:1.4;transition:border-color .15s,background .15s}
+.opt:hover{border-color:#b9a68e}
+.opt.pick{border-color:var(--ink);background:#fff3d6}
+.opts.done .opt:not(.pick){opacity:.45}
+.quip{min-height:26px;margin:12px 0 0;font-style:italic;color:#6b5a4c}
+.dots{display:flex;gap:6px}
+.dots i{width:10px;height:10px;border-radius:50%;background:#e0d2bf}
+.dots i.f{background:#7a6a5c}
+.stamp{position:absolute;right:18px;top:54px;font-family:"Special Elite",monospace;font-size:18px;color:#c8402a;border:3px solid #c8402a;padding:4px 10px;transform:rotate(-8deg);opacity:.85}
+.big{display:grid;place-items:center;min-height:220px}
+.bigstamp{font-family:Fredoka,sans-serif;font-weight:700;font-size:clamp(46px,12vw,84px);padding:6px 26px;border:8px solid currentColor;border-radius:14px;transform:rotate(-7deg);animation:slam .5s cubic-bezier(.2,1.6,.4,1) both;letter-spacing:.02em}
+#ink{position:fixed;inset:0;pointer-events:none;z-index:9;clip-path:circle(0% at 50% 50%)}
+#ink.go{animation:ink 1.3s ease-in-out forwards}
+.note{font-size:13px;color:#9e8f84;margin-top:16px}
+/* results */
+.res h2{font-size:clamp(32px,6vw,48px);color:#fff}
+.res .sub{color:#d8cde0;margin:6px 0 16px;font-size:17px}
+.mix{display:flex;height:34px;border-radius:999px;overflow:hidden;margin:6px 0 4px}
+.mix div{display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;white-space:nowrap;transition:width .8s}
+.mixl{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:#cbbfd4;margin-bottom:22px}
+.mixl span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px}
+.me{background:var(--c);color:#fff;border-radius:18px;padding:20px clamp(16px,3vw,28px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px 24px;margin-bottom:28px}
+.me.dk{color:var(--ink)}
+.me h3{grid-column:1/-1;font-size:24px}
+.me dt{font-weight:800;font-size:14px;opacity:.85}
+.me dd{margin:2px 0 0;font-size:16px}
+.res h3.t{font-size:26px;color:#fff;margin:0 0 4px}
+.res p.t{margin:0 0 14px;color:#cbbfd4}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.card{background:var(--paper);color:var(--ink);border-radius:16px;padding:16px 18px;border-top:10px solid var(--c)}
+.card .top{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.card .top svg{width:44px;height:44px;flex:none}
+.card h4{margin:0;font-family:Fredoka,sans-serif;font-size:20px}
+.card .top small{color:#7a6a5c;font-size:14px}
+.card dl{margin:0}
+.card dt{font-weight:800;font-size:14px;color:#7a6a5c;margin-top:8px}
+.card dd{margin:0}
+.next{margin-top:30px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.next small{color:#a99cb3;flex-basis:100%}
+/* act 4 */
+#stage.small{max-width:min(1100px,72vh)}
+#ptr{position:absolute;transform:translate(-50%,-110%);border:13px solid transparent;border-top:18px solid;border-bottom:0}#ptr[hidden]{display:none}
+#fly{position:absolute;inset:0}#fly[hidden]{display:none}
+.meet .bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 20px;margin-bottom:14px}
+.meet .bar h2{font-size:clamp(24px,4vw,32px);color:#fff}.meet .bar p{margin:0;color:#d8cde0}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.chip{display:flex;gap:10px;align-items:center;text-align:left;background:#3a2f44;color:#f7efe6;border:2px solid transparent;border-radius:14px;padding:10px 12px;min-height:44px}
+.chip.on{border-color:var(--c);background:#4a3d56}.chip svg{width:32px;height:32px;flex:none}
+.chip b,.chip small{display:block;line-height:1.3}.chip small{font-size:13px;color:#d8cde0}
+.pips{display:flex;gap:4px;margin-top:5px}.pips u{width:14px;height:5px;border-radius:3px;background:#6d5d78}.pips u.f{background:var(--c)}
+.cols{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:22px;align-items:start}
+.say{background:#fff;color:var(--ink);border-radius:14px;padding:14px 16px;margin:0 0 12px;font-size:17px}
+.hint{margin:0 0 10px;color:#d8cde0;font-size:15px}
+.opt em{display:inline-block;margin-left:8px;font-style:normal;font-weight:800;font-size:13px;background:#ffe9a8;border-radius:999px;padding:1px 9px}
+.opt[disabled]{opacity:.4;cursor:not-allowed}
+.notes{background:#f5cf62;color:var(--ink);border-radius:6px;padding:14px 16px;margin-bottom:16px}
+.notes h3{font-size:19px;margin-bottom:6px}.notes p{margin:0}.notes ul,.ask ul{margin:0;padding-left:20px}
+.build{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-bottom:22px}
+.build fieldset{border:0;padding:0;margin:0;display:grid;gap:8px;align-content:start}.build legend{font:600 21px Fredoka,sans-serif;color:#fff;padding:0;margin-bottom:2px}.build .hint{margin:0}
+.meet .me{display:block}.meet .me p{margin:8px 0 0}.meet .card p{margin:0}.cards.four{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));margin-top:12px}
+.ask{margin-top:28px}.ask ul{margin-top:8px}
+@media(max-width:640px){.chips{grid-template-columns:repeat(2,minmax(0,1fr))}.cols,.build{grid-template-columns:minmax(0,1fr)}}
+/* animations */
+@keyframes pop{from{opacity:0;transform:translate(-50%,-90%) scale(.85)}}
+@keyframes turn{to{transform:perspective(1200px) rotateY(-80deg);opacity:0}}
+@keyframes enter{from{transform:translateX(18px);opacity:0}}
+@keyframes slam{from{transform:rotate(-7deg) scale(2.6);opacity:0}}
+@keyframes ink{0%{clip-path:circle(0% at 50% 50%);opacity:1}55%{clip-path:circle(80% at 50% 50%);opacity:1}100%{clip-path:circle(80% at 50% 50%);opacity:0}}
+.a{transform-box:fill-box;transform-origin:center}
+.bob{animation:bob 2.4s ease-in-out infinite}
+.tap{animation:tap .35s ease-in-out infinite alternate;transform-origin:center top}
+.watch{animation:watch 3.2s ease-in-out infinite;transform-origin:left center}
+.flash{animation:flash 2.6s steps(1) infinite}
+.pour{animation:pour 4s ease-in-out infinite;transform-origin:20% 80%}
+.drip{animation:drip 4s linear infinite}
+.pen{animation:pen 3s ease-in-out infinite}
+.glow{animation:glow 1.6s ease-in-out infinite}
+.hand{animation:spin 20s linear infinite;transform-origin:center bottom}
+.flick{animation:flick .4s ease-in-out infinite alternate;transform-origin:center bottom}
+.rise{animation:rise 2.2s ease-out infinite}
+.slide{animation:slide 2s ease-in-out infinite}
+.pulse{animation:pulse 1.6s ease-in-out infinite}
+.breathe{animation:breathe 1.4s ease-in-out infinite;transform-origin:center bottom}
+.wob{animation:wob 1.2s ease-in-out infinite}
+.bounce{animation:bounce .6s ease-in-out infinite alternate}
+.peck{animation:peck .5s ease-in-out infinite alternate;transform-origin:right bottom}
+.laugh{animation:laugh .3s ease-in-out infinite alternate}
+.sit{animation:sit .6s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes bob{50%{transform:translateY(-3px)}}
+@keyframes tap{to{transform:translateY(3px)}}
+@keyframes watch{0%,60%,100%{transform:rotate(0)}70%,90%{transform:rotate(-55deg)}}
+@keyframes flash{0%,90%{opacity:0}92%{opacity:1}}
+@keyframes pour{0%,30%,100%{transform:rotate(0)}45%,80%{transform:rotate(-28deg)}}
+@keyframes drip{0%,45%{opacity:0}50%,78%{opacity:1}82%,100%{opacity:0}}
+@keyframes pen{0%,100%{transform:translateX(0)}50%{transform:translateX(6px)}}
+@keyframes glow{50%{opacity:.25}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flick{to{transform:scaleY(1.25) skewX(4deg)}}
+@keyframes rise{0%{transform:translateY(0);opacity:.9}100%{transform:translateY(-34px);opacity:0}}
+@keyframes slide{0%,20%{transform:translateY(0)}80%,100%{transform:translateY(26px)}}
+@keyframes pulse{0%,100%{transform:scale(.6)}50%{transform:scale(1.25)}}
+@keyframes breathe{50%{transform:scale(1.08,1.04)}}
+@keyframes wob{50%{transform:rotate(5deg) scale(1.08)}}
+@keyframes bounce{to{transform:translateY(-8px)}}
+@keyframes peck{to{transform:rotate(22deg)}}
+@keyframes laugh{to{transform:translateY(-3px) rotate(4deg)}}
+@keyframes sit{from{transform:translateY(60px);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#ink{display:none}}
+</style>
+</head>
+<body>
+<header><h1>Vier Farben am Tisch</h1><small>Prototyp · Akt 1–4</small></header>
+
+<div id="stage">
+<svg viewBox="0 0 800 480" aria-label="Besprechungsraum mit vier Kolleg:innen und einem leeren Stuhl">
+<defs>
+<linearGradient id="wall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f6dcb6"/><stop offset="1" stop-color="#e9c59c"/></linearGradient>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc4ef"/><stop offset="1" stop-color="#ffe0a8"/></linearGradient>
+<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8744a"/><stop offset="1" stop-color="#7d5233"/></linearGradient>
+<linearGradient id="tbl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5d3b"/><stop offset="1" stop-color="#6e4529"/></linearGradient>
+</defs>
+<rect width="800" height="480" fill="url(#wall)"/>
+<rect y="300" width="800" height="180" fill="url(#floor)"/>
+<rect y="296" width="800" height="8" fill="#6b4529"/>
+<!-- window -->
+<rect x="40" y="40" width="210" height="160" rx="6" fill="#fff8ec"/>
+<rect x="50" y="50" width="190" height="140" fill="url(#sky)"/>
+<ellipse cx="110" cy="160" rx="60" ry="20" fill="#9fd6a0"/><ellipse cx="200" cy="170" rx="70" ry="22" fill="#86c48b"/>
+<circle cx="195" cy="88" r="16" fill="#fff2b8"/>
+<rect x="142" y="50" width="6" height="140" fill="#fff8ec"/><rect x="50" y="116" width="190" height="6" fill="#fff8ec"/>
+<polygon points="50,200 240,200 420,480 120,480" fill="#fff3d0" opacity=".22"/>
+<!-- poster -->
+<g transform="rotate(-2 560 105)">
+<rect x="468" y="42" width="190" height="128" fill="#fffdf6" stroke="#d9c7ae"/>
+<rect x="468" y="42" width="190" height="30" fill="#ff5a36"/>
+<text x="563" y="63" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="16" fill="#fff">1. Papierflieger-Cup</text>
+<path d="M500 132 L560 100 L545 140 L536 122 Z" fill="#fff" stroke="#241c1a" stroke-width="2" stroke-linejoin="round"/>
+<path d="M500 132 L536 122 L545 140" fill="#e8e0d2" stroke="#241c1a" stroke-width="2" stroke-linejoin="round"/>
+<path d="M565 98 q20 -10 40 0" stroke="#241c1a" stroke-width="2" stroke-dasharray="4 5" fill="none"/>
+<text x="604" y="128" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="11" fill="#241c1a">Abgabe: heute</text>
+<text x="604" y="143" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="11" fill="#241c1a">vor Feierabend!</text>
+</g>
+<!-- clock -->
+<circle cx="730" cy="80" r="34" fill="#fffdf6" stroke="#241c1a" stroke-width="4"/>
+<line x1="730" y1="80" x2="730" y2="60" stroke="#241c1a" stroke-width="4" stroke-linecap="round"/>
+<line class="a hand" x1="730" y1="80" x2="730" y2="54" stroke="#ff5a36" stroke-width="3" stroke-linecap="round" style="transform-box:view-box;transform-origin:730px 80px"/>
+<circle cx="730" cy="80" r="3" fill="#241c1a"/>
+<!-- plant -->
+<rect x="300" y="248" width="34" height="50" rx="4" fill="#c4683c"/>
+<path d="M317 250 q-30 -40 -10 -80 q10 30 10 80 q5 -50 30 -70 q0 50 -30 70" fill="#3d8f5a"/>
+
+<!-- NPC: Rasch (rot) -->
+<g class="npc" data-k="r" transform="translate(0 -45)" tabindex="0" role="button" aria-label="Rasch">
+<g class="a tap" style="animation-duration:.3s">
+<rect x="140" y="210" width="100" height="150" rx="10" fill="#e23b2e"/>
+<rect x="208" y="210" width="32" height="150" rx="10" fill="#b72a20"/>
+<rect x="144" y="214" width="6" height="110" rx="3" fill="#ff7a68"/>
+<path d="M160 240 l18 6 M220 240 l-18 6" stroke="#241c1a" stroke-width="5" stroke-linecap="round"/>
+<circle cx="172" cy="256" r="5" fill="#241c1a"/><circle cx="206" cy="256" r="5" fill="#241c1a"/>
+<line x1="178" y1="282" x2="202" y2="282" stroke="#241c1a" stroke-width="4" stroke-linecap="round"/>
+</g>
+<g class="a watch" style="transform-box:view-box;transform-origin:236px 300px">
+<rect x="234" y="292" width="54" height="16" rx="8" fill="#b72a20"/>
+<rect x="270" y="288" width="16" height="24" rx="4" fill="#241c1a"/><rect x="273" y="292" width="10" height="16" rx="2" fill="#9ff0d0"/>
+</g>
+</g>
+
+<!-- NPC: Sunny (gelb) -->
+<g class="npc" data-k="y" transform="translate(0 -45)" tabindex="0" role="button" aria-label="Sunny">
+<g class="a bob">
+<path d="M330 186 L346 228 L392 230 L356 258 L368 302 L330 278 L292 302 L304 258 L268 230 L314 228 Z" fill="#ffc21a" stroke="#e8a100" stroke-width="6" stroke-linejoin="round" transform="translate(0 28)"/>
+<path d="M330 214 L314 256 L268 258 L304 286 L330 270 Z" fill="#ffe27a" opacity=".55" transform="translate(0 0)"/>
+<circle cx="318" cy="270" r="5" fill="#241c1a"/><circle cx="342" cy="270" r="5" fill="#241c1a"/>
+<path d="M314 284 q16 16 32 0" fill="#241c1a"/>
+<circle cx="306" cy="282" r="5" fill="#ff8a65" opacity=".6"/><circle cx="354" cy="282" r="5" fill="#ff8a65" opacity=".6"/>
+</g>
+<g transform="rotate(12 395 240)">
+<rect x="380" y="214" width="28" height="48" rx="5" fill="#241c1a"/><rect x="384" y="220" width="20" height="34" rx="2" fill="#6bc1ff"/>
+<circle class="flash" cx="394" cy="212" r="14" fill="#fff"/>
+</g>
+</g>
+
+<!-- NPC: Moos (grün) -->
+<g class="npc" data-k="g" transform="translate(0 -45)" tabindex="0" role="button" aria-label="Moos">
+<g class="a bob" style="animation-duration:3.4s">
+<circle cx="480" cy="268" r="58" fill="#2fa66a"/>
+<path d="M480 210 a58 58 0 0 1 0 116 a40 58 0 0 0 0 -116" fill="#22824f"/>
+<path d="M440 240 a44 44 0 0 1 26 -22" stroke="#6fd39b" stroke-width="6" fill="none" stroke-linecap="round"/>
+<path d="M458 262 q8 -8 16 0 M488 262 q8 -8 16 0" stroke="#241c1a" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M466 282 q14 10 28 0" stroke="#241c1a" stroke-width="4" fill="none" stroke-linecap="round"/>
+<circle cx="454" cy="280" r="5" fill="#ff8a65" opacity=".5"/><circle cx="506" cy="280" r="5" fill="#ff8a65" opacity=".5"/>
+</g>
+</g>
+
+<!-- NPC: Dr. Winkel (blau) -->
+<g class="npc" data-k="b" transform="translate(0 -45)" tabindex="0" role="button" aria-label="Dr. Winkel">
+<g class="a bob" style="animation-duration:4s">
+<path d="M640 196 L700 330 L580 330 Z" fill="#2f6fe0" stroke-linejoin="round"/>
+<path d="M640 196 L700 330 L656 330 Z" fill="#2152ad"/>
+<circle cx="626" cy="276" r="11" fill="#fff" stroke="#241c1a" stroke-width="3"/><circle cx="654" cy="276" r="11" fill="#fff" stroke="#241c1a" stroke-width="3"/>
+<line x1="637" y1="276" x2="643" y2="276" stroke="#241c1a" stroke-width="3"/>
+<circle cx="626" cy="277" r="4" fill="#241c1a"/><circle cx="654" cy="277" r="4" fill="#241c1a"/>
+<line x1="630" y1="304" x2="650" y2="304" stroke="#241c1a" stroke-width="3" stroke-linecap="round"/>
+</g>
+</g>
+
+<!-- table -->
+<ellipse cx="400" cy="362" rx="340" ry="40" fill="#4a2e1c" opacity=".35"/>
+<path d="M60 340 a340 62 0 0 0 680 0 v18 a340 62 0 0 1 -680 0 Z" fill="#5a3820"/>
+<ellipse cx="400" cy="340" rx="340" ry="62" fill="url(#tbl)"/>
+<path d="M90 320 a320 50 0 0 1 380 -38" stroke="#a87650" stroke-width="5" fill="none" opacity=".6" stroke-linecap="round"/>
+<!-- shadows on table -->
+<ellipse cx="200" cy="300" rx="56" ry="8" fill="#3d2414" opacity=".35"/>
+<ellipse cx="335" cy="294" rx="50" ry="7" fill="#3d2414" opacity=".35"/>
+<ellipse cx="485" cy="294" rx="52" ry="7" fill="#3d2414" opacity=".35"/>
+<ellipse cx="645" cy="300" rx="56" ry="8" fill="#3d2414" opacity=".35"/>
+<!-- cups -->
+<g fill="#fffdf6"><rect x="150" y="308" width="20" height="18" rx="4"/><rect x="380" y="300" width="18" height="16" rx="4"/><rect x="560" y="304" width="18" height="16" rx="4"/></g>
+<!-- teapot (Moos) -->
+<g class="a pour">
+<ellipse cx="535" cy="306" rx="22" ry="17" fill="#f4f1e8"/>
+<path d="M513 300 q-14 -2 -18 -12" stroke="#f4f1e8" stroke-width="6" fill="none" stroke-linecap="round"/>
+<rect x="528" y="286" width="14" height="6" rx="3" fill="#2fa66a"/>
+<path d="M556 298 q12 6 0 16" stroke="#f4f1e8" stroke-width="5" fill="none"/>
+</g>
+<line class="drip" x1="494" y1="292" x2="494" y2="306" stroke="#c98a3a" stroke-width="3" stroke-linecap="round"/>
+<!-- pens (Winkel) -->
+<g stroke-linecap="round" stroke-width="5">
+<line x1="610" y1="318" x2="660" y2="318" stroke="#241c1a"/>
+<line x1="610" y1="327" x2="650" y2="327" stroke="#2f6fe0"/>
+<line class="a pen" x1="610" y1="336" x2="664" y2="336" stroke="#e23b2e"/>
+</g>
+<!-- folder -->
+<g id="folder" tabindex="0" role="button" aria-label="Bericht öffnen">
+<ellipse class="glow" cx="400" cy="350" rx="74" ry="22" fill="#fff2a8"/>
+<path d="M350 334 h34 l6 -6 h50 v40 h-90 Z" fill="#e7b84a"/>
+<path d="M346 340 h98 l-6 32 h-90 Z" fill="#f5cf62"/>
+<rect x="366" y="348" width="58" height="12" rx="2" fill="#fffdf6"/>
+<text x="395" y="358" text-anchor="middle" font-family="Special Elite" font-size="10" fill="#241c1a">BERICHT</text>
+</g>
+<!-- player -->
+<g id="me" style="display:none"></g>
+<!-- empty chair (front, seen from behind) -->
+<g>
+<rect x="336" y="400" width="128" height="90" rx="18" fill="#3a3340"/>
+<rect x="344" y="406" width="112" height="16" rx="8" fill="#55495e"/>
+</g>
+</svg>
+<div id="ptr" hidden></div>
+<div id="fly" hidden></div>
+<div id="bubs"></div>
+</div>
+
+<section id="panel"></section>
+
+<div id="ov" role="dialog" aria-modal="true" aria-label="Personalbogen"><div class="sheet" id="sheet"></div></div>
+<div id="ink"></div>
+
+<script>
+{
+const C={
+ r:{n:'Rot',tag:'Tempo',hex:'#e23b2e',npc:'Rasch',shape:'Quadrat',
+  me:{s:'Du bringst Dinge ins Ziel – auch wenn es brennt. Wörtlich.',f:'Andere fühlen sich schnell überrollt, bevor sie ihren Satz zu Ende sagen konnten.',p:'Unter Druck wirst du fordernd und ungeduldig.',t:'Frag öfter „Was denkst du?“ – und warte die Antwort wirklich ab.'},
+  o:{w:'Ergebnisse, Tempo, klare Entscheidungen.',x:'Lange Vorreden, Unentschlossenheit, Meetings ohne Ziel.',h:'Erst das Fazit, dann die Details. Bring Optionen mit, nicht nur Probleme.'}},
+ y:{n:'Gelb',tag:'Funke',hex:'#ffc21a',npc:'Sunny',shape:'Stern',
+  me:{s:'Du steckst andere mit Ideen und Energie an.',f:'Details und Follow-ups bleiben gern liegen, wenn die nächste Idee ruft.',p:'Unter Druck redest du mehr und planst weniger.',t:'Halte Ideen schriftlich fest – mit Namen und Datum dahinter.'},
+  o:{w:'Ideen, Anerkennung, gute Stimmung im Team.',x:'Kritik vor Publikum, trockene Zahlenkolonnen, Ignoriertwerden.',h:'Zeig Begeisterung, würdige die Idee zuerst – dann sprecht über die Umsetzung.'}},
+ g:{n:'Grün',tag:'Anker',hex:'#2fa66a',npc:'Moos',shape:'Kreis',
+  me:{s:'Mit dir hält das Team zusammen. Niemand bleibt zurück.',f:'Deine eigene Meinung bleibt oft ungesagt – obwohl sie gut wäre.',p:'Unter Druck ziehst du dich zurück und sagst Ja, obwohl du Nein meinst.',t:'Deine Idee ist ein Beitrag, keine Störung. Sag sie laut.'},
+  o:{w:'Harmonie, Verlässlichkeit, dass alle mitkommen.',x:'Druck, plötzliche Änderungen, offene Konflikte.',h:'Frag direkt und freundlich nach – von allein kommt wenig, auch wenn viel Wissen da ist.'}},
+ b:{n:'Blau',tag:'Präzision',hex:'#2f6fe0',npc:'Dr. Winkel',shape:'Dreieck',
+  me:{s:'Mit dir stimmt die Qualität. Fehler haben keine Chance.',f:'Perfektion kostet Zeit – und wirkt auf andere manchmal kühl.',p:'Unter Druck wirst du kritisch und verschanzt dich hinter Details.',t:'„Gut genug für jetzt“ ist auch eine Entscheidung.'},
+  o:{w:'Fakten, Qualität, Gründlichkeit.',x:'Hektik, Bauchentscheidungen, ungenaue Angaben.',h:'Nenne Daten und Gründe, und gib Zeit zum Prüfen. Nicht drängeln.'}}
+};
+const K=['r','y','g','b'];
+
+const IDLE={r:'Wir sind schon zwei Minuten über der Zeit.',y:'Gruppenselfie? Nein? Okay, später!',g:'Ich hab dir auch einen Tee hingestellt.',b:'Dieser Stift ist 0,3 mm zu lang.'};
+const HI={
+ r:['Endlich jemand mit Tempo. Los geht’s.','Gut. Dann können wir ja anfangen.'],
+ y:['Zwei Sterne am Tisch! Das wird legendär!','Willkommen! Ich hab schon tausend Ideen für dich!'],
+ g:['Schön, dass du da bist. Wirklich.','Dein Tee ist noch warm.'],
+ b:['Sie lesen Handbücher? Endlich.','Ich hätte ein paar Fragen an Sie. Siebzehn, genau genommen.']};
+
+const ART={
+printer:`<rect width="320" height="170" fill="#f3e9d9"/><rect y="132" width="320" height="38" fill="#d9c3a5"/>
+<g class="a rise"><circle cx="150" cy="40" r="10" fill="#9b9187" opacity=".6"/></g><g class="a rise" style="animation-delay:.7s"><circle cx="172" cy="34" r="8" fill="#9b9187" opacity=".6"/></g>
+<rect x="100" y="70" width="120" height="62" rx="10" fill="#d4cec4"/><rect x="100" y="70" width="120" height="10" rx="5" fill="#e8e3da"/><rect x="190" y="88" width="18" height="8" rx="2" fill="#7bd88f"/>
+<g class="a flick"><path d="M130 72 q-6 -26 12 -40 q-2 18 10 22 q4 -14 14 -18 q-4 16 6 22 q8 -8 6 -22 q16 18 6 36 Z" fill="#ff6a2a"/></g>
+<g class="a flick" style="animation-delay:.2s"><path d="M146 72 q-2 -14 8 -22 q2 12 8 12 q4 -8 10 -10 q0 12 -4 20 Z" fill="#ffd23a"/></g>
+<rect x="122" y="118" width="76" height="6" rx="3" fill="#5a524b"/>
+<g class="a slide"><rect x="130" y="120" width="60" height="34" fill="#fff" stroke="#c9bfb2"/><line x1="138" y1="130" x2="180" y2="130" stroke="#c9bfb2" stroke-width="3"/><line x1="138" y1="138" x2="172" y2="138" stroke="#c9bfb2" stroke-width="3"/></g>`,
+cat:`<rect width="320" height="170" fill="#f3e9d9"/><rect x="40" y="18" width="240" height="96" rx="6" fill="#3a3340"/><rect x="48" y="26" width="224" height="80" fill="#6bc1ff" opacity=".35"/>
+<text x="160" y="72" text-anchor="middle" font-family="Fredoka" font-size="16" fill="#fff">Q3-Strategie</text>
+<rect y="130" width="320" height="40" fill="#8a5d3b"/>
+<ellipse cx="170" cy="128" rx="46" ry="20" fill="#f0a24a"/><path d="M130 122 q-20 -8 -18 10" stroke="#f0a24a" stroke-width="10" fill="none" stroke-linecap="round"/>
+<circle cx="210" cy="116" r="20" fill="#f0a24a"/><path d="M196 104 l2 -16 l10 10 Z M216 98 l10 -10 l2 16 Z" fill="#f0a24a"/>
+<path d="M200 116 q4 4 8 0 M214 116 q4 4 8 0" stroke="#241c1a" stroke-width="2.5" fill="none"/>
+<rect x="150" y="140" width="80" height="18" rx="3" fill="#fffdf6"/><text x="190" y="153" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="10" fill="#241c1a">Abteilungsleitung</text>
+<g class="a rise"><text x="236" y="96" font-family="Fredoka" font-size="18" fill="#241c1a">z</text></g><g class="a rise" style="animation-delay:.8s"><text x="248" y="84" font-family="Fredoka" font-size="14" fill="#241c1a">z</text></g>`,
+logo:`<rect width="320" height="170" fill="#f3e9d9"/>
+<g class="a pulse"><rect x="125" y="50" width="70" height="70" rx="14" fill="#ff5a36"/><text x="160" y="92" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="18" fill="#fff">LOGO</text></g>
+<text x="40" y="40" font-family="Fredoka" font-size="18" fill="#241c1a">größer!</text><text x="218" y="150" font-family="Fredoka" font-size="18" fill="#241c1a">kleiner!</text>
+<path d="M60 48 l30 22 M270 120 l-30 -18" stroke="#241c1a" stroke-width="3" stroke-linecap="round"/>`,
+deadline:`<rect width="320" height="170" fill="#f3e9d9"/><rect y="138" width="320" height="32" fill="#d9c3a5"/>
+<g class="a breathe"><rect x="70" y="80" width="70" height="60" rx="12" fill="#3a3340"/><rect x="74" y="20" width="62" height="64" rx="6" fill="#fffdf6" stroke="#241c1a" stroke-width="2"/><rect x="74" y="20" width="62" height="18" rx="6" fill="#e23b2e"/>
+<text x="105" y="34" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="11" fill="#fff">FREITAG</text><text x="105" y="66" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="20" fill="#241c1a">17:00</text>
+<circle cx="92" cy="48" r="3" fill="#241c1a"/><circle cx="118" cy="48" r="3" fill="#241c1a"/></g>
+<circle cx="220" cy="92" r="26" fill="#c9b6d8"/><rect x="196" y="112" width="48" height="28" rx="10" fill="#c9b6d8"/>
+<circle cx="212" cy="88" r="3" fill="#241c1a"/><circle cx="228" cy="88" r="3" fill="#241c1a"/><path d="M212 102 q8 -5 16 0" stroke="#241c1a" stroke-width="2" fill="none"/>
+<path class="a rise" d="M248 70 q4 8 0 12 q-4 -4 0 -12" fill="#6bc1ff"/>`,
+coffee:`<rect width="320" height="170" fill="#f3e9d9"/><rect y="140" width="320" height="30" fill="#d9c3a5"/>
+<rect x="70" y="30" width="90" height="110" rx="10" fill="#3a3340"/><rect x="80" y="42" width="70" height="26" rx="4" fill="#9ff0d0"/><rect x="92" y="92" width="46" height="10" rx="3" fill="#241c1a"/>
+<rect x="100" y="114" width="30" height="24" rx="4" fill="#fffdf6"/>
+<g class="a wob"><path d="M180 30 h110 a12 12 0 0 1 12 12 v34 a12 12 0 0 1 -12 12 h-80 l-18 16 v-16 h-12 a12 12 0 0 1 -12 -12 v-34 a12 12 0 0 1 12 -12" fill="#fffdf6" stroke="#241c1a" stroke-width="2"/>
+<text x="235" y="66" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="22" fill="#241c1a">Non.</text></g>`,
+lift:`<rect width="320" height="170" fill="#f3e9d9"/><rect x="80" y="14" width="160" height="150" rx="6" fill="#9b9187"/><rect x="132" y="20" width="56" height="18" rx="3" fill="#241c1a"/>
+<text x="160" y="34" text-anchor="middle" font-family="Special Elite" font-size="12" fill="#ff5a36">3h 12min</text>
+<rect x="92" y="44" width="136" height="120" fill="#fff2d2"/>
+<g class="a bounce"><circle cx="118" cy="118" r="16" fill="#e23b2e"/></g><g class="a bounce" style="animation-delay:.15s"><circle cx="150" cy="112" r="16" fill="#ffc21a"/></g>
+<g class="a bounce" style="animation-delay:.3s"><circle cx="182" cy="118" r="16" fill="#2fa66a"/></g><g class="a bounce" style="animation-delay:.45s"><circle cx="208" cy="112" r="14" fill="#2f6fe0"/></g>
+<g class="a rise"><text x="120" y="76" font-family="Fredoka" font-size="20" fill="#241c1a">♪</text></g><g class="a rise" style="animation-delay:1s"><text x="190" y="70" font-family="Fredoka" font-size="18" fill="#241c1a">♫</text></g>`,
+pigeon:`<rect width="320" height="170" fill="#f3e9d9"/><rect y="120" width="320" height="50" fill="#8a5d3b"/>
+<rect x="190" y="30" width="96" height="70" rx="6" fill="#3a3340"/><rect x="198" y="38" width="80" height="54" fill="#6bc1ff" opacity=".45"/><rect x="230" y="100" width="16" height="20" fill="#3a3340"/>
+<rect x="70" y="112" width="110" height="12" rx="3" fill="#cfc8bd"/>
+<ellipse cx="130" cy="92" rx="40" ry="24" fill="#9aa3ad"/><path d="M94 96 l-22 10 l26 0 Z" fill="#7d8690"/>
+<g class="a peck"><circle cx="164" cy="74" r="16" fill="#9aa3ad"/><path d="M178 74 l12 4 l-12 4 Z" fill="#f0a24a"/><circle cx="168" cy="70" r="3" fill="#241c1a"/></g>
+<path d="M154 92 l6 18 l6 -18 Z" fill="#e23b2e"/>`,
+photos:`<rect width="320" height="170" fill="#f3e9d9"/><rect x="60" y="12" width="200" height="104" rx="4" fill="#fffdf6" stroke="#3a3340" stroke-width="4"/>
+<circle cx="160" cy="62" r="34" fill="#ffd2b0"/><path d="M152 30 q10 -8 14 4" stroke="#7a4a2a" stroke-width="4" fill="none"/><circle cx="148" cy="58" r="3" fill="#241c1a"/><circle cx="172" cy="58" r="3" fill="#241c1a"/>
+<circle cx="160" cy="80" r="8" fill="#ff8ac2"/><circle cx="160" cy="80" r="3" fill="#fff"/>
+<g class="a laugh"><circle cx="70" cy="150" r="18" fill="#e23b2e"/></g><g class="a laugh" style="animation-delay:.1s"><circle cx="130" cy="154" r="18" fill="#ffc21a"/></g>
+<g class="a laugh" style="animation-delay:.2s"><circle cx="190" cy="154" r="18" fill="#2fa66a"/></g><g class="a laugh" style="animation-delay:.05s"><circle cx="250" cy="150" r="18" fill="#2f6fe0"/></g>`
+};
+
+const S=[
+ {art:'printer',h:'Der Drucker brennt.',l:'Er druckt aber tapfer weiter – ausgerechnet deinen Bericht. Seite 4 von 12.',
+  o:[['r','Stecker raus, Bericht raus, Feuerlöscher an. Genau in der Reihenfolge.'],['y','Handy raus: „Unser Drucker brennt wirklich für seinen Job.“ Ab in den Firmen-Chat.'],['g','Erst schauen, ob alle okay sind. Dann ganz ruhig den Hausmeister holen.'],['b','Modellnummer notieren. Handbuch, Kapitel 7: „Thermische Ausnahmesituationen“.']],
+  q:'Der Drucker hat deinen Bericht trotzdem fertig gedruckt. Leicht angekokelt.'},
+ {art:'cat',h:'Die Katze der Chefin ist jetzt Abteilungsleiterin.',l:'In ihrem ersten Meeting schläft sie nach vier Minuten ein. Auf der Tastatur.',
+  o:[['r','Ich übernehme das Meeting. Einer muss es ja machen.','b'],['y','Ich bastle ein Willkommensbanner: „Miau-nagement“.'],['g','Ich rede leiser. Sie hatte bestimmt einen langen Tag.'],['b','Ich prüfe im Organigramm, ob Haustiere Personalverantwortung haben dürfen.']],
+  q:'Die Katze hat das Meeting als „sehr produktiv“ bewertet.'},
+ {art:'logo',h:'Der Kunde will das Logo größer. Aber kleiner.',l:'Und bitte „mehr Wumms, aber dezent“.',
+  o:[['r','„Bitte entscheiden Sie sich bis morgen, 9 Uhr.“'],['y','Ich schicke fünf Varianten. Eine davon glitzert.'],['g','Ich rufe an und frage, was ihm eigentlich Sorgen macht.','y'],['b','Ich schicke ein Dokument: „Definition von groß und klein, v1.3“.']],
+  q:'Der Kunde hat sich für Variante 2 entschieden. Es gab keine Variante 2.'},
+ {art:'deadline',h:'Die Deadline ist jetzt eine Person.',l:'Sie sitzt direkt neben dir. Sie atmet laut. Sie hat ihren eigenen Stuhl mitgebracht.',
+  o:[['r','„Rutsch rüber. Wir schaffen das. Heute noch.“'],['y','Ich lade sie zum Mittagessen ein. Vielleicht ist sie ja nett.','g'],['g','Ich biete ihr einen Tee an. Sie wirkt ziemlich gestresst.'],['b','Ich frage nach ihrem exakten Ablaufdatum. Mit Uhrzeit. Und rechne rückwärts.','r']],
+  q:'Die Deadline hat sich um zwei Tage verschoben. Sie war beeindruckt.'},
+ {art:'coffee',h:'Die Kaffeemaschine spricht nur noch Französisch.',l:'Seit Montag. Auf jede Bestellung antwortet sie mit „Non.“',
+  o:[['r','Ich drücke so lange auf den Knopf, bis Kaffee kommt. Klappt immer.'],['y','Ich rufe den Croissant-Freitag aus. Wenn schon, denn schon.'],['g','Ich verteile Tee aus meiner Schublade, damit niemand leiden muss.'],['b','Ich suche im Servicemenü den Sprachcode. fr_FR → de_DE.']],
+  q:'„Merci“, sagt die Kaffeemaschine. Mehr nicht.'},
+ {art:'lift',h:'Der Teamausflug findet im Aufzug statt.',l:'Ungeplant. Der Aufzug steckt seit drei Stunden fest, die Fahrstuhlmusik läuft in Dauerschleife.',
+  o:[['r','Notrufknopf drücken – und nebenbei die Agenda abarbeiten. Wir sind ja alle da.','b'],['y','Ich starte Karaoke zur Fahrstuhlmusik.'],['g','Ich teile meine Snacks auf und achte darauf, dass niemand Panik bekommt.'],['b','Ich lese das Schild: Tragkraft, Baujahr, letzte Wartung. Wir sind sicher. Rechnerisch.']],
+  q:'Bewertung des Teamausflugs: 4,2 von 5 Sternen.'},
+ {art:'pigeon',h:'Eine Taube hat deinen Schreibtisch besetzt.',l:'Sie tippt. Sie trägt eine Krawatte. Sie scheint Überstunden zu machen.',
+  o:[['r','„Das ist mein Platz.“ Ich setze sie freundlich, aber bestimmt ans Fenster.'],['y','Ich gebe ihr einen Namen und stelle sie dem Team vor. Willkommen, Gertrud!'],['g','Ich lasse sie arbeiten und setze mich heute einfach woanders hin.'],['b','Ich prüfe die Zugangsprotokolle. Wie ist sie durch die Schranke gekommen?']],
+  q:'Die Taube hat heute drei Tickets geschlossen. Respekt.'},
+ {art:'photos',h:'Im Montagsmeeting läuft die falsche Präsentation.',l:'Statt der Quartalszahlen: deine Kinderfotos. Alle 47.',
+  o:[['r','Einfach durchziehen. Die Zahlen hab ich im Kopf.'],['y','Ich kommentiere jedes einzelne Foto. Bestes Meeting aller Zeiten.'],['g','Ich lache mit – und tröste hinterher die Kollegin, die die Dateien vertauscht hat.'],['b','Versionsverlauf öffnen: Wer hat die Datei um 8:47 Uhr geändert?']],
+  q:'Foto 31 wurde einstimmig zum neuen Teamlogo gewählt.'}
+];
+
+const $=s=>document.querySelector(s);
+const stage=$('#stage'),bubs=$('#bubs'),panel=$('#panel'),ov=$('#ov'),sheet=$('#sheet'),ink=$('#ink'),me=$('#me');
+const POS={r:[190,158],y:[330,160],g:[480,160],b:[640,146]};
+let st={phase:'table',i:0,picks:[]};
+let busy=false,flyT=0,timers=[];
+const fly=$('#fly'),ptr=$('#ptr');
+const later=(f,ms)=>timers.push(setTimeout(f,ms)),clearLater=()=>{timers.forEach(clearTimeout);timers=[]};
+window.claude?.hot?.snapshot?.(()=>st);
+
+function bubble(k,txt,ms){
+ const b=document.createElement('div');b.className='bub';b.textContent=txt;
+ b.style.left=POS[k][0]/8+'%';b.style.top=POS[k][1]/4.8+'%';
+ const old=bubs.querySelector('[data-k="'+k+'"]');if(old)old.remove();
+ b.dataset.k=k;bubs.appendChild(b);
+ setTimeout(()=>b.remove(),ms||2600);
+}
+
+function score(){
+ const s={r:0,y:0,g:0,b:0};
+ st.picks.forEach((p,i)=>{const o=S[i].o[p];s[o[0]]+=2;if(o[2])s[o[2]]+=1});
+ const t=K.reduce((a,k)=>a+s[k],0)||1;
+ const pct={};K.forEach(k=>pct[k]=Math.round(s[k]/t*100));
+ const order=K.slice().sort((a,b)=>s[b]-s[a]);
+ return {pct,top:order[0],sec:order[1]};
+}
+
+function shuffle(n,seed){const a=[...Array(n).keys()];let x=seed*9301+49297;for(let i=n-1;i>0;i--){x=(x*9301+49297)%233280;const j=Math.floor(x/233280*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function dots(){return '<span class="dots">'+S.map((_,i)=>'<i class="'+(i<st.i?'f':'')+'"></i>').join('')+'</span>'}
+
+function cover(){
+ sheet.className='sheet enter';
+ sheet.innerHTML=`<div class="hd"><span>Personalbogen · Neuzugang</span><span>Az. 0815/PF</span></div>
+ <div class="stamp">unvollständig</div>
+ <h2>Dein Arbeitsprofil</h2>
+ <p class="lead">Bitte vervollständige dein Profil anhand von acht ganz normalen Situationen aus dem Büroalltag.</p>
+ <p class="lead">Es gibt keine falschen Antworten. Es gibt nur sehr seltsame Situationen. Wähle, was du <b>wirklich</b> tun würdest – nicht, was gut klingt.</p>
+ <button class="btn" id="go">Bericht beginnen</button>
+ <p class="note">Spielerischer Prototyp nach der DISC-Idee – kein psychologischer Test. Farben sind Tendenzen, keine Schubladen.</p>`;
+ $('#go').onclick=()=>{st.phase='report';st.i=0;st.picks=[];page()};
+}
+
+function page(){
+ const sc=S[st.i],ord=shuffle(4,st.i+7);
+ sheet.className='sheet enter';
+ sheet.innerHTML=`<div class="hd"><span>Situation ${st.i+1} von ${S.length}</span>${dots()}</div>
+ <div class="ill"><svg viewBox="0 0 320 170" role="img" aria-label="${sc.h}">${ART[sc.art]}</svg></div>
+ <h2>${sc.h}</h2><p class="lead">${sc.l}</p>
+ <div class="opts">${ord.map(j=>`<button class="opt" data-j="${j}">${sc.o[j][1]}</button>`).join('')}</div>
+ <p class="quip" aria-live="polite"></p>`;
+ busy=false;
+ sheet.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+  if(busy)return;busy=true;
+  b.classList.add('pick');b.parentNode.classList.add('done');
+  st.picks[st.i]=+b.dataset.j;
+  sheet.querySelector('.quip').textContent=sc.q;
+  setTimeout(()=>{sheet.className='sheet turn';setTimeout(()=>{st.i++;st.i<S.length?page():verdict()},430)},1500);
+ });
+ ov.scrollTop=0;
+}
+
+function verdict(){
+ const r=score(),c=C[r.top];
+ st.phase='verdict';
+ sheet.className='sheet enter';
+ sheet.innerHTML=`<div class="hd"><span>Auswertung</span>${dots()}</div>
+ <h2>Dein Profil ist vollständig.</h2>
+ <p class="lead">Die Personalabteilung hat entschieden. Unwiderruflich. (Bis zum nächsten Durchgang.)</p>
+ <div class="big"><div class="bigstamp" style="color:${c.hex}">${c.n.toUpperCase()}</div></div>
+ <button class="btn" id="back">Zurück an den Tisch</button>`;
+ $('#back').onclick=()=>{
+  ink.style.background=c.hex;ink.classList.remove('go');void ink.offsetWidth;ink.classList.add('go');
+  setTimeout(()=>{ov.classList.remove('on');st.phase='result';result(true)},650);
+ };
+}
+
+function shapeSvg(k,size){
+ const f=C[k].hex;
+ const d={r:`<rect x="6" y="6" width="36" height="36" rx="5" fill="${f}"/>`,
+  y:`<path d="M24 3 L30 17 L45 18 L33 28 L37 43 L24 35 L11 43 L15 28 L3 18 L18 17 Z" fill="${f}"/>`,
+  g:`<circle cx="24" cy="24" r="20" fill="${f}"/>`,
+  b:`<path d="M24 4 L45 43 L3 43 Z" fill="${f}"/>`}[k];
+ return `<svg viewBox="0 0 48 48" aria-hidden="true">${d}</svg>`;
+}
+
+function seatMe(k){
+ const c=C[k];
+ me.style.display='';fo.style.display='none';
+ me.innerHTML=`<g class="a sit"><circle cx="400" cy="396" r="46" fill="${c.hex}"/>
+ <path d="M362 384 a46 46 0 0 1 30 -32" stroke="#fff" stroke-width="6" fill="none" opacity=".45" stroke-linecap="round"/>
+ <rect x="378" y="364" width="44" height="22" rx="11" fill="#fffdf6"/><text x="400" y="380" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="14" fill="#241c1a">DU</text></g>`;
+}
+
+function result(fresh){
+ const r=score(),c=C[r.top],s=C[r.sec];
+ seatMe(r.top);
+ if(fresh){K.forEach((k,i)=>later(()=>bubble(k,HI[k][k===r.top?0:1],2000),600+i*2100))}
+ const dk=r.top==='y';
+ panel.innerHTML=`<div class="res">
+ <h2>Du bist ${c.n}.</h2>
+ <p class="sub">Typ ${c.tag} · mit einem Schuss ${s.n}</p>
+ <div class="mix">${K.filter(k=>r.pct[k]>0).map(k=>`<div style="width:${r.pct[k]}%;background:${C[k].hex};${k==='y'?'color:#241c1a':''}">${r.pct[k]>=12?r.pct[k]+'%':''}</div>`).join('')}</div>
+ <div class="mixl">${K.map(k=>`<span style="--c:${C[k].hex}">${C[k].n} ${r.pct[k]}%</span>`).join('')}</div>
+ <dl class="me${dk?' dk':''}" style="--c:${c.hex}">
+  <h3>Deine Karte: ${c.n} · ${c.tag}</h3>
+  <div><dt>Deine Stärke</dt><dd>${c.me.s}</dd></div>
+  <div><dt>Dein blinder Fleck</dt><dd>${c.me.f}</dd></div>
+  <div><dt>Unter Druck</dt><dd>${c.me.p}</dd></div>
+  <div><dt>Ein Tipp</dt><dd>${c.me.t}</dd></div>
+ </dl>
+ <h3 class="t">Deine Kolleg:innen</h3>
+ <p class="t">Drei Steckbriefe für das Meeting gleich. Du wirst sie brauchen.</p>
+ <div class="cards">${K.filter(k=>k!==r.top).map(k=>`<div class="card" style="--c:${C[k].hex}">
+  <div class="top">${shapeSvg(k)}<div><h4>${C[k].npc}</h4><small>${C[k].n} · ${C[k].tag}</small></div></div>
+  <dl><dt>Was zählt</dt><dd>${C[k].o.w}</dd><dt>Was abschaltet</dt><dd>${C[k].o.x}</dd><dt>So erreichst du ${C[k].npc}</dt><dd>${C[k].o.h}</dd></dl></div>`).join('')}</div>
+ <div class="next">
+  <button class="btn" id="act4">Zum Papierflieger-Meeting</button>
+  <button class="btn ghost" id="again">Nochmal von vorn</button>
+  <small>Spielerischer Prototyp nach der DISC-Idee – kein psychologischer Test. Farben sind Tendenzen, keine Schubladen.</small>
+ </div></div>`;
+ $('#again').onclick=reset;$('#act4').onclick=toMeet;
+ if(fresh)stage.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function intro(){
+ me.style.display='none';fo.style.display='';
+ panel.innerHTML=`<div class="cap"><p><b>Montag, 9:02 Uhr. Dein erster Tag.</b> Vier Kolleg:innen, ein leerer Stuhl – und vor dir ein Ordner mit deinem Namen. Tippe auf die Kolleg:innen, um sie kennenzulernen.</p>
+ <button class="btn" id="open">Bericht öffnen</button></div>`;
+ $('#open').onclick=openReport;
+}
+
+function openReport(){if(st.phase==='result')return;ov.classList.add('on');cover();}
+
+function reset(){clearLater();hideFly();npcDim();st={phase:'table',i:0,picks:[]};bubs.innerHTML='';intro();window.scrollTo({top:0,behavior:'smooth'})}
+
+document.querySelectorAll('.npc').forEach(n=>{
+ const k=n.dataset.k;
+ const f=()=>{if(st.phase==='meet')return pickNpc(k);if(st.phase==='build')return;clearLater();bubs.innerHTML='';bubble(k,st.phase==='result'?HI[k][k===score().top?0:1]:IDLE[k])};
+ n.addEventListener('click',f);n.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}});
+});
+const fo=$('#folder');
+fo.addEventListener('click',openReport);fo.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openReport()}});
+
+/* ---------- Akt 4: Das Papierflieger-Meeting ---------- */
+const TURNS=10,RIVAL=27.5;
+// Antwort: [Stil, Text, Wirkung (2 öffnet, 1 neutral, 0 verstimmt), Reaktion]
+const TALK={
+r:[[
+ ['r','„Wir wollen gewinnen. Was ist der wichtigste Punkt im Regelwerk?“',2,'Na endlich. Regel 4. Die hat außer mir niemand gelesen. Frag weiter.'],
+ ['y','„Stell dir vor: Konfetti, Musik, unser Flieger im Sonnenuntergang …“',0,'Stell dir vor: Es ist 17 Uhr, und wir haben nichts.'],
+ ['g','„Wie geht es dir denn heute so mit dem Wettbewerb?“',1,'Gut. Nächste Frage.'],
+ ['b','„Ich würde gern erst alle 14 Seiten Regelwerk gemeinsam durchgehen.“',0,'Vierzehn Seiten. Gemeinsam. Nein.']],[
+ ['r','„Regel 4: Was steht drin, und was machen wir daraus?“',2,'Anlauf ist erlaubt. Drei Schritte, dann werfen. Alle anderen stehen nur rum.'],
+ ['y','„Regel 4! Klingt wie ein Actionfilm!“',1,'Ein guter Film. Kurz. Weiter.'],
+ ['g','„Wir können das auch gern später besprechen, wenn es dir besser passt.“',0,'Später ist vorbei. Jetzt.'],
+ ['b','„Gilt Regel 4 auch für Teams mit mehr als vier Personen?“',1,'Ja. War das alles?']]],
+y:[[
+ ['r','„Kurz, bitte: Kannst du werfen, ja oder nein?“',0,'Äh … ja? Nein? Jetzt hab ich’s vergessen.'],
+ ['y','„Sunny, du hast bestimmt schon eine wilde Idee. Erzähl!“',2,'Drei! Und auf dem Schulhof war ich beim Werfen eine Legende!'],
+ ['g','„Möchtest du vielleicht auch etwas beitragen? Nur, wenn du magst.“',1,'Klar, gleich! Ich such nur noch den richtigen Filter.'],
+ ['b','„Gibt es zu deiner Wurftechnik belastbare Zahlen?“',0,'Zahlen? Ich hab … ein Foto?']],[
+ ['r','„Gut. Dann wirfst du. Nächster Punkt.“',1,'Ich werfe! Aber willst du gar nicht wissen, wie?'],
+ ['y','„Eine Schulhof-Legende! Zeig uns deinen besten Wurf!“',2,'Leicht nach oben, locker aus dem Handgelenk! Nicht steil, sonst kommt er zurück. Frag nicht, woher ich das weiß.'],
+ ['g','„Lass uns lieber nichts Gewagtes machen, sonst ist jemand enttäuscht.“',0,'Oh. Okay. Dann eben … nichts Gewagtes.'],
+ ['b','„Welchen Winkel hatte der Wurf ungefähr?“',1,'Ungefähr … so! Siehst du? Nein? Schade.']]],
+g:[[
+ ['r','„Moos, deine Meinung. Zehn Sekunden.“',0,'Ach … macht ihr ruhig. Passt schon.'],
+ ['y','„Alle mal herhören, Moos hat was zu sagen! Applaus!“',0,'Nein, nein, bitte nicht. Möchte jemand Tee?'],
+ ['g','„Moos, du bist so still. Was meinst du? Ich hab Zeit.“',2,'Oh. Danke, dass du fragst. Ich habe in der Mittagspause etwas ausprobiert …'],
+ ['b','„Könntest du deine Position bitte kurz schriftlich zusammenfassen?“',1,'Ja, klar. Bis Donnerstag?']],[
+ ['r','„Und das sagst du erst jetzt?“',0,'Entschuldigung. Ich wollte nicht stören.'],
+ ['y','„Geheimexperimente! Das muss in den Firmen-Chat!“',1,'Lieber nicht. Es war ja nur Papier.'],
+ ['g','„Das klingt spannend. Magst du mir zeigen, was du ausprobiert hast?“',2,'Nehmt das feste Papier, 100 Gramm. Das normale flattert, Karton plumpst. Ich wollte nur niemandem reinreden.'],
+ ['b','„Wie viele Versuche waren das genau?“',1,'Ein paar. Na gut, einundvierzig. Aber das ist nicht so wichtig.']]],
+b:[[
+ ['r','„Wir brauchen jetzt eine Entscheidung. Welche Faltung?“',0,'Ohne Prüfung keine Aussage. Auch nicht jetzt.'],
+ ['y','„Folgen Sie einfach Ihrem Bauchgefühl!“',0,'Mein Bauch ist für diese Frage nicht zuständig.'],
+ ['g','„Kann ich etwas tun, damit Sie in Ruhe arbeiten können?“',1,'Sie könnten den roten Stift gerade hinlegen. Danke.'],
+ ['b','„Dr. Winkel, welche Daten haben Sie zu den Faltungen?“',2,'Eine Tabelle. Sieben Modelle, drei Messreihen. Sie dürfen gern nachfragen.']],[
+ ['r','„Die Kurzfassung reicht. In einem Wort.“',0,'Nein.'],
+ ['y','„Eine Tabelle! Hat sie wenigstens schöne Farben?“',1,'Sie hat Grau. In zwei Abstufungen.'],
+ ['g','„Nehmen Sie sich ruhig die Zeit, die Sie brauchen.“',1,'Das ist sehr vernünftig. Ich beginne bei Modell eins.'],
+ ['b','„Welches Modell lag vorn, und woran liegt das?“',2,'Der schmale Pfeil. Gewicht nach vorn, wenig Luftwiderstand. Ich habe Ihnen die Quellen notiert. Es sind meine.']]]
+};
+const OPEN={r:['Du hast eine Minute. Was willst du?','Regel 4. Und?'],y:['Hi! Ist das nicht alles wahnsinnig aufregend?','Soll ich von meiner Schulhof-Karriere erzählen?'],
+ g:['Oh, hallo. Noch Tee?','Also, das in der Mittagspause … es ist wirklich nur eine Kleinigkeit.'],b:['Guten Tag. Sie haben eine Frage, nehme ich an.','Die Tabelle liegt vor Ihnen. Was möchten Sie wissen?']};
+const SHUT={r:'Rasch tippt jetzt demonstrativ E-Mails.',y:'Sunny schaut nur noch aufs Handy.',g:'Moos lächelt und sagt nichts mehr.',b:'Dr. Winkel sortiert wortlos Stifte.'};
+const NOTE={r:'Regel 4: Drei Schritte Anlauf sind erlaubt.',y:'Leicht nach oben werfen, nicht steil.',g:'Festes Papier mit 100 Gramm nehmen.',b:'Schmaler Pfeil, Gewicht nach vorn.'};
+const BUILD=[
+ {k:'g',h:'Papier',ok:1,v:6,o:['Normales Kopierpapier, 80 g','Festes Papier, 100 g','Stabiler Karton, 200 g']},
+ {k:'b',h:'Faltung',ok:2,v:7,o:['Breiter Segler mit großen Flügeln','Schwalbe mit geteiltem Heck','Schmaler Pfeil mit schwerer Nase']},
+ {k:'y',h:'Wurf',ok:1,v:6,o:['Genau waagerecht','Leicht nach oben','Steil nach oben, mit voller Kraft']},
+ {k:'r',h:'Start',ok:0,v:5,o:['Drei Schritte Anlauf','Ruhig im Stand','Vom Bürostuhl aus']}];
+const MOODS=['macht dicht','verstimmt','abwartend','offen','begeistert'];
+
+function newMeet(){return {turn:0,sel:null,step:{r:0,y:0,g:0,b:0},mood:{r:2,y:2,g:2,b:2},used:[],log:[],say:null,build:[null,null,null,null],d:0}}
+function npcDim(k){ // Pfeil über der angesprochenen Person; Bühne kompakter, solange Antworten gewählt werden
+ ptr.hidden=!k;if(k){ptr.style.left=POS[k][0]/8+'%';ptr.style.top=POS[k][1]/4.8+'%';ptr.style.borderTopColor=C[k].hex}
+ stage.classList.toggle('small',st.phase==='meet'||st.phase==='build')}
+const shut=k=>st.m.mood[k]===0, knows=k=>st.m.step[k]===2;
+const timeAt=t=>{const x=15*60+t*12;return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
+
+function toMeet(){clearLater();bubs.innerHTML='';st.phase='meet';st.m=newMeet();meet();stage.scrollIntoView({block:'start'})}
+
+function chips(){const m=st.m;
+ return `<div class="chips">${K.map(k=>`<button class="chip${m.sel===k?' on':''}" data-k="${k}" aria-pressed="${m.sel===k}" style="--c:${C[k].hex}">${shapeSvg(k)}<span><b>${C[k].npc}</b><small>${knows(k)?'Tipp notiert':MOODS[m.mood[k]]}</small><i class="pips" aria-hidden="true">${[1,2,3,4].map(n=>`<u class="${n<=m.mood[k]?'f':''}"></u>`).join('')}</i></span></button>`).join('')}</div>`}
+
+function notes(){const n=K.filter(knows);
+ return `<aside class="notes"><h3>Deine Notizen</h3>${n.length?'<ul>'+n.map(k=>`<li><b>${C[k].npc}:</b> ${NOTE[k]}</li>`).join('')+'</ul>':'<p>Noch leer. Jede Person am Tisch kennt ein Puzzleteil.</p>'}</aside>`}
+
+function meet(){
+ const m=st.m,left=TURNS-m.turn,k=m.sel,own=score().top;
+ seatMe(own);npcDim(k);
+ let talk;
+ if(!k)talk=`<p class="say">Auf dem Tisch: ein Stapel Papier. Die Frage: <b>Welcher Papierflieger fliegt am weitesten?</b> Die Buchhaltung hat 27,5 Meter vorgelegt. Sprich mit deinen Kolleg:innen und finde heraus, was sie wissen.</p>`;
+ else{
+  const line=m.say&&m.say.k===k?m.say.t:OPEN[k][Math.min(m.step[k],1)];
+  talk=`<p class="say" aria-live="polite"><b>${C[k].npc}:</b> ${line}</p>`;
+  if(shut(k))talk+=`<p class="hint">${SHUT[k]} Hier kommst du heute nicht weiter.</p>`;
+  else if(knows(k))talk+=`<p class="hint">${K.every(knows)?'Alle vier Tipps sind beisammen. Zeit zum Falten!':'Der Tipp steht in deinen Notizen. Wer fehlt noch?'}</p>`;
+  else if(left>0){const s=m.step[k];
+   talk+=`<div class="opts">${shuffle(4,s*5+K.indexOf(k)*3+2).map(j=>{const o=TALK[k][s][j],id=k+s+j;
+    return `<button class="opt" data-j="${j}" ${m.used.includes(id)?'disabled':''}>${o[1]}${o[0]===own?'<em>Dein Reflex</em>':''}</button>`}).join('')}</div>`}
+ }
+ panel.innerHTML=`<div class="meet"><div class="bar"><h2>Das Papierflieger-Meeting</h2><p><b>${timeAt(m.turn)} Uhr</b> · ${left===1?'noch 1 Wortmeldung':left?'noch '+left+' Wortmeldungen':'Feierabend!'}</p></div>
+ ${chips()}<div class="cols"><div>${talk}</div><div>${notes()}<button class="btn" id="fold">${left?'Jetzt schon falten':'Flieger falten'}</button></div></div></div>`;
+ panel.querySelectorAll('.chip').forEach(b=>b.onclick=()=>pickNpc(b.dataset.k));
+ panel.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(+b.dataset.j));
+ $('#fold').onclick=()=>{st.phase='build';bubs.innerHTML='';build();stage.scrollIntoView({block:'start'})};
+}
+
+function pickNpc(k){st.m.sel=k;st.m.say=null;bubs.innerHTML='';meet();panel.querySelector('.chip.on').focus({preventScroll:true})}
+
+function answer(j){
+ const m=st.m,k=m.sel;if(!k||m.turn>=TURNS||shut(k)||knows(k))return;
+ const s=m.step[k],o=TALK[k][s][j],id=k+s+j;if(m.used.includes(id))return;
+ m.used.push(id);m.turn++;m.log.push([k,o[0],o[2]]);m.say={k,t:o[3]};
+ if(o[2]===2){m.step[k]++;m.mood[k]=Math.min(4,m.mood[k]+1)}
+ if(o[2]===0)m.mood[k]--;
+ bubs.innerHTML='';clearLater();bubble(k,['Pff.','Hm.','Aha!'][o[2]],1500);
+ if(m.turn===5&&k!=='g'&&!m.log.some(l=>l[0]==='g'))later(()=>bubble('g','Ich hätte da viell… ach, egal.',3200),1500);
+ else if(m.turn===7&&k!=='r')later(()=>bubble('r','Drei Wortmeldungen noch!',2600),1500);
+ meet();panel.querySelector('.chip.on').focus({preventScroll:true});
+}
+
+function build(){
+ const m=st.m;npcDim();seatMe(score().top);
+ panel.innerHTML=`<div class="meet"><div class="bar"><h2>Jetzt wird gefaltet</h2><p>Vier Entscheidungen. Wo die Notiz fehlt, hilft nur Raten. Gute Stimmung am Tisch trägt den Flieger weiter.</p></div>
+ <div class="build">${BUILD.map((b,i)=>`<fieldset><legend>${b.h}</legend><p class="hint">${knows(b.k)?`<b>${C[b.k].npc}:</b> ${NOTE[b.k]}`:'Keine Notiz dazu.'}</p>${b.o.map((t,j)=>`<button class="opt${m.build[i]===j?' pick':''}" aria-pressed="${m.build[i]===j}" data-i="${i}" data-j="${j}">${t}</button>`).join('')}</fieldset>`).join('')}</div>
+ <button class="btn" id="throw" ${m.build.includes(null)?'disabled':''}>Flieger werfen</button></div>`;
+ panel.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const {i,j}=b.dataset;m.build[i]=+j;build();panel.querySelector(`[data-i="${i}"][data-j="${j}"]`).focus({preventScroll:true})});
+ $('#throw').onclick=launch;
+}
+
+function launch(){
+ const m=st.m,mood=K.reduce((a,k)=>a+m.mood[k],0);
+ // Alles richtig gefaltet, aber mit niemandem gesprochen: 26 m, also knapp verloren
+ m.d=Math.max(3,Math.round((2+(mood-8)/8*10+BUILD.reduce((a,b,i)=>a+(m.build[i]===b.ok?b.v:0),0))*10)/10);
+ st.phase='debrief';npcDim();
+ panel.innerHTML='<div class="meet"><div class="bar"><h2>Und … Wurf!</h2><p>Alle halten kurz die Luft an.</p></div></div>';
+ stage.scrollIntoView({block:'start'});
+ flight(false,debrief);
+}
+
+const endOf=d=>d>RIVAL?'win':d>=14?'mid':'low';
+const PLANE='<g id="pl"><path d="M-26 -8 L26 0 L-18 14 L-10 2 Z" fill="#fff" stroke="#241c1a" stroke-width="2.5" stroke-linejoin="round"/><path d="M-10 2 L26 0 L-26 -8 Z" fill="#e8e0d2" stroke="#241c1a" stroke-width="2.5" stroke-linejoin="round"/></g>';
+
+function flight(still,done){
+ const d=st.m.d,e=endOf(d),X=v=>90+v*17,ex=X(d);
+ bubs.innerHTML='';
+ fly.hidden=false;
+ fly.innerHTML=`<svg viewBox="0 0 800 480" role="img" aria-label="Der Papierflieger im Büroflur"><rect width="800" height="480" fill="url(#wall)"/>
+ ${[150,330,510].map(x=>`<rect x="${x}" y="90" width="110" height="130" rx="5" fill="#fff8ec"/><rect x="${x+8}" y="98" width="94" height="114" fill="url(#sky)"/>`).join('')}
+ <rect y="350" width="800" height="130" fill="url(#floor)"/><rect y="344" width="800" height="8" fill="#6b4529"/>
+ ${[0,10,20,30,40].map(v=>`<line x1="${X(v)}" y1="392" x2="${X(v)}" y2="412" stroke="#fff3d0" stroke-width="4"/><text x="${X(v)}" y="440" text-anchor="middle" font-family="Fredoka" font-weight="600" font-size="22" fill="#fff3d0">${v} m</text>`).join('')}
+ <line x1="${X(RIVAL)}" y1="262" x2="${X(RIVAL)}" y2="412" stroke="#241c1a" stroke-width="4"/><path d="M${X(RIVAL)} 262 h-124 v32 h124 Z" fill="#241c1a"/><text x="${X(RIVAL)-62}" y="284" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="17" fill="#fff">Buchhaltung</text>
+ <rect x="14" y="310" width="72" height="90" rx="9" fill="#e23b2e"/><path d="M30 334 l13 5 M70 334 l-13 5" stroke="#241c1a" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="347" r="4" fill="#241c1a"/><circle cx="60" cy="347" r="4" fill="#241c1a"/><line x1="41" y1="366" x2="59" y2="366" stroke="#241c1a" stroke-width="4" stroke-linecap="round"/>
+ ${PLANE}
+ ${e==='win'?`<rect x="${ex-44}" y="352" width="96" height="12" rx="4" fill="#5a3820"/><rect x="${ex-34}" y="364" width="9" height="44" fill="#5a3820"/><rect x="${ex+33}" y="364" width="9" height="44" fill="#5a3820"/><path d="M${ex+20} 322 q20 8 0 22" stroke="#fffdf6" stroke-width="6" fill="none"/><rect x="${ex-22}" y="312" width="44" height="40" rx="7" fill="#fffdf6"/><text x="${ex}" y="338" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="13" fill="#241c1a">Chefin</text>`:''}
+ ${e==='mid'?`<g id="pg"><path d="M34 -2 l26 -12 l-4 22 Z" fill="#7d8690"/><ellipse cx="10" cy="0" rx="34" ry="20" fill="#9aa3ad"/><g class="a flick"><path d="M0 -6 q18 -46 34 -42 q-2 30 -14 44 Z" fill="#7d8690"/></g><circle cx="-24" cy="-14" r="14" fill="#9aa3ad"/><path d="M-36 -14 l-13 4 l13 4 Z" fill="#f0a24a"/><circle cx="-28" cy="-17" r="3" fill="#241c1a"/><path d="M-18 -2 l-5 18 l11 -4 Z" fill="#e23b2e"/></g>`:''}</svg>`;
+ const pl=fly.querySelector('#pl'),pg=fly.querySelector('#pg');
+ const pos=t=>{const s=Math.sin(Math.PI*t);
+  return e==='low'?[100+210*s-50*t,300-250*s*(.2+t*.8)-4*t]:[100+(ex-100)*t,300-200*s+(e==='win'?10:90)*t]};
+ const put=t=>{const a=pos(Math.max(0,t-.01)),b=pos(Math.min(1,t+.01)),p=pos(t);
+  const r=e!=='win'&&t>=1?0:Math.atan2(b[1]-a[1],b[0]-a[0])*57.3;pl.setAttribute('transform',`translate(${p[0]} ${p[1]}) rotate(${r})`)};
+ const bird=u=>{ // u 0..1 Anflug, 1..2 Abflug mit Flieger
+  const p=pos(1),x=u<1?860+(p[0]+50-860)*u:p[0]+50-(u-1)*300,y=u<1?60+(p[1]-20-60)*u:p[1]-20-(u-1)*250;
+  pg.setAttribute('transform',`translate(${x} ${y})`);if(u>=1)pl.setAttribute('transform',`translate(${x-50} ${y+6}) rotate(-12)`)};
+ const last=()=>{put(1);if(pg)bird(1.6)};
+ if(still||matchMedia('(prefers-reduced-motion:reduce)').matches){last();done&&done(false);return}
+ const t0=performance.now(),D=2400,B=pg?2200:0;put(0);if(pg)bird(0);
+ clearInterval(flyT);
+ flyT=setInterval(()=>{const t=performance.now()-t0;
+  if(t<D)put(t/D);else if(t<D+B){put(1);bird((t-D)/B*1.6)}
+  else{clearInterval(flyT);last();done&&done(true)}},16);
+}
+
+function debrief(){
+ const m=st.m,d=m.d,e=endOf(d),own=score().top,fmt=d.toFixed(1).replace('.',',');
+ const head={win:[`${fmt} Meter. Gewonnen!`,'Der Flieger landet im Kaffee der Chefin. Sie nimmt einen Schluck, nickt und erklärt euch zum Siegerteam. Die Buchhaltung verlangt eine Nachzählung.'],
+  mid:[`${fmt} Meter. Dann kam Gertrud.`,'Die Taube schnappt sich den Flieger und bringt ihn zu ihrem Schreibtisch. Sie hat noch ein Ticket offen. Die Buchhaltung bleibt vorn.'],
+  low:[`${fmt} Meter. In der Theorie.`,'In der Praxis dreht der Flieger eine elegante Kurve und landet auf Raschs Kopf. Rasch sagt nichts. Das ist neu.']}[e];
+ const refl=m.log.filter(l=>l[1]===own),hit=refl.filter(l=>l[2]===2).length,miss=K.filter(k=>!knows(k));
+ const never=miss.filter(k=>!m.log.some(l=>l[0]===k));
+ const tip=!miss.length?'Alle vier haben dir ihr Wissen anvertraut. Du hast für jede Person die passende Sprache gefunden, und genau das war die Aufgabe.'
+  :never.includes('g')?'Du hast Moos nie gefragt. Dabei lagen 41 Testflüge Erfahrung am Tisch. Wer still ist, hat nicht automatisch nichts zu sagen.'
+  :`Beim nächsten Mal: ${C[miss[0]].npc}. ${C[miss[0]].o.h}`;
+ const status=k=>knows(k)?`Verraten: ${NOTE[k]}`:never.includes(k)?`Nie gefragt. Verpasst: ${NOTE[k]}`:`Nicht ganz geöffnet. Verpasst: ${NOTE[k]}`;
+ seatMe(own);npcDim();
+ panel.innerHTML=`<div class="res meet"><h2>${head[0]}</h2><p class="sub">${head[1]}</p>
+ <div class="me${own==='y'?' dk':''}" style="--c:${C[own].hex}"><h3>Was du mitnimmst</h3><p>${tip}</p><p>${refl.length?`Deinen Reflex (${C[own].n}) hast du ${refl.length}-mal benutzt. Geöffnet hat er ${hit}-mal.`:`Deinen Reflex (${C[own].n}) hast du kein einziges Mal benutzt.`}</p></div>
+ <h3 class="t">So lief es am Tisch</h3>
+ <div class="cards four">${K.map(k=>`<div class="card" style="--c:${C[k].hex}"><div class="top">${shapeSvg(k)}<div><h4>${C[k].npc}</h4><small>${MOODS[m.mood[k]]}</small></div></div><p>${status(k)}</p></div>`).join('')}</div>
+ <div class="ask"><h3 class="t">Zum Weiterreden</h3><ul><li>Wen hast du zuerst angesprochen, und warum?</li><li>Bei wem war dein Reflex genau falsch?</li><li>Wer ist bei euch im Team „Moos“, und wann habt ihr zuletzt gefragt?</li></ul>
+ <p>Und jetzt in echt: Faltet euren Flieger mit euren Notizen, und werft um die Wette.</p></div>
+ <div class="next"><button class="btn" id="rem">Meeting wiederholen</button><button class="btn ghost" id="again">Nochmal von vorn</button><small>Spielerischer Prototyp nach der DISC-Idee, kein psychologischer Test. Farben sind Tendenzen, keine Schubladen.</small></div></div>`;
+ $('#rem').onclick=()=>{hideFly();toMeet()};$('#again').onclick=reset;
+}
+function hideFly(){clearInterval(flyT);fly.hidden=true;fly.innerHTML=''}
+
+function start(d){
+ if(d&&d.phase){st=d}
+ if(st.phase==='result'&&st.picks.length===S.length){result(false)}
+ else if(st.phase==='report'&&st.i<S.length){intro();ov.classList.add('on');page()}
+ else if(st.phase==='verdict'){intro();ov.classList.add('on');verdict()}
+ else if(st.m&&st.phase==='meet')meet();
+ else if(st.m&&st.phase==='build')build();
+ else if(st.m&&st.phase==='debrief'){flight(true);debrief()}
+ else{st={phase:'table',i:0,picks:[]};intro()}
+ if(st.phase==='table')later(()=>bubble('r',IDLE.r),900);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
